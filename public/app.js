@@ -304,8 +304,14 @@ function ritaKalla(w, h) {
   });
   /* en liten grön kvist markerar att ved och biogas är förnybara */
   ctx.fillStyle = '#6FA35A';
-  ctx.font = '600 ' + Math.round(Math.min(w * 0.026, 19)) + 'px system-ui, sans-serif';
-  ctx.fillText('Ved och biogas kan bildas igen. Kol och olja tar slut.', w / 2, h * 0.88);
+  ctx.font = '600 ' + Math.round(Math.max(12, Math.min(w * 0.026, 19))) + 'px system-ui, sans-serif';
+  if (w < 560) {
+    /* narrow: two short lines, readable and clear of Kotten in the corner */
+    ctx.fillText('Ved och biogas kan bildas igen.', (w - 60) / 2, h * 0.845);
+    ctx.fillText('Kol och olja tar slut.', (w - 60) / 2, h * 0.92);
+  } else {
+    ctx.fillText('Ved och biogas kan bildas igen. Kol och olja tar slut.', w / 2, h * 0.88);
+  }
 }
 
 /* Nivå 2: en låga med syre in och koldioxid och vatten ut, och en bil. */
@@ -340,9 +346,15 @@ function ritaForn(w, h) {
     ctx.lineTo(x2 - Math.cos(a - 0.4) * 14, y2 - Math.sin(a - 0.4) * 14);
     ctx.lineTo(x2 - Math.cos(a + 0.4) * 14, y2 - Math.sin(a + 0.4) * 14);
     ctx.closePath(); ctx.fill();
-    ctx.font = '700 ' + Math.round(Math.min(w * 0.024, 19)) + 'px system-ui, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-    ctx.fillText(text, (x1 + x2) / 2, (y1 + y2) / 2 - 8);
+    const fs = Math.round(Math.max(12, Math.min(w * 0.024, 19)));
+    ctx.font = '700 ' + fs + 'px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    /* the label sits on the arrow on a paper-coloured patch, so the line never runs through it */
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, tw = ctx.measureText(text).width;
+    ctx.fillStyle = '#F7EFDF';
+    ctx.beginPath(); ctx.roundRect(mx - tw / 2 - 5, my - fs * 0.75, tw + 10, fs * 1.5, 6); ctx.fill();
+    ctx.fillStyle = farg;
+    ctx.fillText(text, mx, my);
   }
   pil(w * 0.06, h * 0.22, fx - s * 0.55, fy - s * 0.55, '#2B6E8C', 'syre');
   pil(fx + s * 0.5, fy - s * 0.7, w * 0.90, h * 0.16, '#5A6B7A', 'koldioxid');
@@ -361,7 +373,8 @@ function ritaForn(w, h) {
 
 /* Nivå 3: jorden med ett lager av koldioxid runt sig och ett träd som tar upp gasen. */
 function ritaMiljo(w, h) {
-  const cx = w * 0.46, cy = h * 0.54, r = Math.min(w * 0.20, h * 0.32);
+  const smal = w < 560;
+  const cx = w * (smal ? 0.40 : 0.44), cy = h * 0.56, r = Math.min(w * 0.17, h * 0.27);
   /* jorden */
   ctx.fillStyle = '#5C9BB8';
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
@@ -375,27 +388,32 @@ function ritaMiljo(w, h) {
     ctx.beginPath(); ctx.arc(cx, cy, r * k, -Math.PI * 0.95, Math.PI * 0.15); ctx.stroke();
   });
   ctx.fillStyle = '#5A6B7A';
-  ctx.font = '600 ' + Math.round(Math.min(w * 0.023, 18)) + 'px system-ui, sans-serif';
+  const lfs = Math.round(Math.max(12, Math.min(w * 0.023, 18)));
+  ctx.font = '600 ' + lfs + 'px system-ui, sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('koldioxid', cx, cy - r * 1.78);
+  ctx.fillText('koldioxid', cx, Math.max(lfs, cy - r * 1.78));
   /* träd till höger som tar upp gasen */
-  const tx = w * 0.82, mark = h * 0.84;
+  /* narrow: a smaller tree, clear of the gas arcs and of Kotten in the corner */
+  const tx = w * (smal ? 0.80 : 0.82), mark = h * (smal ? 0.76 : 0.84), kr = smal ? r * 0.8 : r;
   ctx.strokeStyle = '#8A5A33'; ctx.lineWidth = Math.max(8, r * 0.14); ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(tx, mark); ctx.lineTo(tx, h * 0.56); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(tx, mark); ctx.lineTo(tx, h * (smal ? 0.46 : 0.56)); ctx.stroke();
   ctx.fillStyle = '#6FA35A';
-  [[-r * 0.5, 0.50, r * 0.42], [r * 0.45, 0.46, r * 0.46], [0, 0.38, r * 0.5]].forEach(function (p) {
+  [[-kr * 0.5, 0.50, kr * 0.42], [kr * 0.45, 0.46, kr * 0.46], [0, 0.38, kr * 0.5]].forEach(function (p) {
     ctx.beginPath(); ctx.arc(tx + p[0], h * p[1], p[2], 0, Math.PI * 2); ctx.fill();
   });
-  /* pil in mot trädet */
-  ctx.strokeStyle = '#5A6B7A'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(cx + r * 1.7, cy - r * 0.9); ctx.lineTo(tx - r * 0.6, h * 0.42); ctx.stroke();
-  const a = Math.atan2(h * 0.42 - (cy - r * 0.9), (tx - r * 0.6) - (cx + r * 1.7));
-  ctx.fillStyle = '#5A6B7A';
-  ctx.beginPath();
-  ctx.moveTo(tx - r * 0.6, h * 0.42);
-  ctx.lineTo(tx - r * 0.6 - Math.cos(a - 0.4) * 14, h * 0.42 - Math.sin(a - 0.4) * 14);
-  ctx.lineTo(tx - r * 0.6 - Math.cos(a + 0.4) * 14, h * 0.42 - Math.sin(a + 0.4) * 14);
-  ctx.closePath(); ctx.fill();
+  /* pil in mot trädet (only where there is room for it) */
+  const ax1 = cx + r * 1.7, ay1 = cy - r * 0.9, ax2 = tx - kr * 0.75, ay2 = h * 0.42;
+  if (ax2 - ax1 > 30) {
+    ctx.strokeStyle = '#5A6B7A'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(ax1, ay1); ctx.lineTo(ax2, ay2); ctx.stroke();
+    const a = Math.atan2(ay2 - ay1, ax2 - ax1);
+    ctx.fillStyle = '#5A6B7A';
+    ctx.beginPath();
+    ctx.moveTo(ax2, ay2);
+    ctx.lineTo(ax2 - Math.cos(a - 0.4) * 14, ay2 - Math.sin(a - 0.4) * 14);
+    ctx.lineTo(ax2 - Math.cos(a + 0.4) * 14, ay2 - Math.sin(a + 0.4) * 14);
+    ctx.closePath(); ctx.fill();
+  }
   /* sol */
   const sx = w * 0.14, sy = h * 0.16, sr = Math.min(w * 0.045, 26);
   ctx.fillStyle = '#F2C14E';
@@ -463,9 +481,12 @@ function startaNiva(nr, tyst) {
   skicka('level', nr + 1);
   $('#nivaKnapp').textContent = niva().namn;
   $('#ruta').hidden = true;
+  /* a level played again counts from zero, so the total never passes 15 */
+  S.stjarnor[nr] = 0;
   $('#stjarnText').textContent = S.stjarnor[nr];
-  startaBild(tyst);
-  if (!tyst) tala(niva().intro);
+  startaBild(true);
+  /* the level's intro first, then its first question */
+  if (!tyst) { tala(niva().intro); tala(uppgift().q); }
 }
 
 function tryck(k, b) {
@@ -539,9 +560,9 @@ function starta() {
   $('#startskarm').hidden = true;
   $('#hud').hidden = false;
   $('#spel').hidden = false;
+  tala(D.FRASER.start);
   startaNiva(0);
   layout();
-  tala(D.FRASER.start);
   skicka('round_start');
 }
 
